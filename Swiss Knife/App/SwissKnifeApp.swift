@@ -17,6 +17,7 @@ var weonadebugbuild_pjbweouttahereexclamationmark: Bool = false
 @main
 struct SwissKnifeApp: App {
     @StateObject private var mgr = SwissKnifeManager.shared
+    @StateObject private var recovery = ResolutionRecoveryController.shared
     @Environment(\.scenePhase) private var scenePhase
     
     @AppStorage("selectedMethod") private var selectedMethod: method = .hybrid
@@ -41,6 +42,7 @@ struct SwissKnifeApp: App {
 
 
         AirliftLoggerBridge.shared.setup()
+        EscapeLogBridge.install()
     }
     
     var body: some Scene {
@@ -56,13 +58,18 @@ struct SwissKnifeApp: App {
                             .ignoresSafeArea()
                     }
                 }
+                .overlay {
+                    ResolutionRecoveryOverlay(controller: recovery)
+                }
                 .sheet(isPresented: logsSheetBinding) {
                     LogsView(logger: globallogger)
                 }
                 .onAppear {
                     initializeKernelSubsystems()
+                    recovery.handleAppLaunch()
                 }
                 .onOpenURL { url in
+                    if recovery.handleOpenURL(url) { return }
                     handleIncomingFile(url)
                 }
 
@@ -84,18 +91,30 @@ private extension SwissKnifeApp {
     }
 
     func initializeKernelSubsystems() {
-        guard !isunsupported() else { return }
-        init_offsets()
-        offsets_init()
-        mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        if !isunsupported() {
+            init_offsets()
+            offsets_init()
+            mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        }
+        ExploitLog.info("Swiss Knife", "Запуск приложения. Движок: \(ExploitEngine.selected.rawValue), iOS \(ProcessInfo.processInfo.operatingSystemVersionString).", category: .app)
+        if ResolutionManager.shared.pendingApply() != nil {
+            ExploitLog.warning("Восстановление", "Найден неподтверждённый маркер применения разрешения.", category: .system)
+        }
     }
 
     func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .inactive, .background:
+            if mgr.showrespring {
+                mgr.cancelRespringWatchdog()
+            }
             handleBackgroundTransition()
             globallogger.stopcapture()
         case .active:
+            if mgr.showrespring {
+                mgr.dismissRespringOverlay()
+            }
+            recovery.handleForeground()
             globallogger.capture()
         @unknown default:
             break

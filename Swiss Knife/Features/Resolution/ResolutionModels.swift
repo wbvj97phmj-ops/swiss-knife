@@ -39,9 +39,15 @@ struct DisplayPicker: View {
         NavigationView {
             List {
                 let filtered = Display.catalog.filter { matches($0) }
-                
+
                 ForEach(filtered) { row in
                     let selected = row.id == selectedID
+                    let compatible = ResolutionManager.isSafeSize(
+                        width: row.width,
+                        height: row.height,
+                        nativeWidth: native.width,
+                        nativeHeight: native.height
+                    )
                     Button {
                         choose(row)
                         UISelectionFeedbackGenerator().selectionChanged()
@@ -55,6 +61,11 @@ struct DisplayPicker: View {
                                         .font(.subheadline)
                                         .foregroundColor(.secondary)
                                 }
+                                if !compatible {
+                                    Text(L("Несовместимо с этим экраном"))
+                                        .font(.caption)
+                                        .foregroundColor(.red)
+                                }
                             }
                             Spacer()
                             if selected {
@@ -64,6 +75,8 @@ struct DisplayPicker: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(!compatible)
+                    .opacity(compatible ? 1 : 0.55)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
 
